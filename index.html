@@ -1,0 +1,1746 @@
+html
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#121719">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Desrotula AI">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%23121719'/%3E%3Cpath d='M96 34l46 20v38c0 34-19.5 61.5-46 70-26.5-8.5-46-36-46-70V54l46-20z' fill='%2343c674' fill-opacity='.16' stroke='%2343c674' stroke-width='8' stroke-linejoin='round'/%3E%3Ccircle cx='91' cy='89' r='22' fill='none' stroke='%2343c674' stroke-width='8'/%3E%3Cpath d='M107 105l16 16' stroke='%2343c674' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
+    <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%23121719'/%3E%3Cpath d='M96 34l46 20v38c0 34-19.5 61.5-46 70-26.5-8.5-46-36-46-70V54l46-20z' fill='%2343c674' fill-opacity='.16' stroke='%2343c674' stroke-width='8' stroke-linejoin='round'/%3E%3Ccircle cx='91' cy='89' r='22' fill='none' stroke='%2343c674' stroke-width='8'/%3E%3Cpath d='M107 105l16 16' stroke='%2343c674' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
+    <link id="pwa-manifest-link" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Desrotula%20AI%22%2C%22short_name%22%3A%22Desrotula%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22background_color%22%3A%22%23121719%22%2C%22theme_color%22%3A%22%23121719%22%7D">
+    <title>Desrotula AI — Análise de Rótulos</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- html5-qrcode para leitura de código de barras -->
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            background-color: #0a0e10;
+            color: #f1f5f4;
+        }
+        #app-shell {
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+        }
+        #bottom-nav {
+            height: calc(68px + env(safe-area-inset-bottom, 0px));
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        /* Marcador circular da barra gradiente */
+        .desrotula-marker {
+            width: 18px;
+            height: 18px;
+            border-radius: 9999px;
+            border: 3px solid #ffffff;
+            background: #1b2124;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+            transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        /* Ocultar scrollbar mantendo rolagem */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        /* Ajustes do leitor html5-qrcode */
+        #barcode-reader video {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: cover !important;
+            border-radius: 14px;
+        }
+        #barcode-reader__scan_region { min-height: 220px; }
+        #barcode-reader__dashboard { display: none !important; }
+    </style>
+</head>
+<body class="bg-[#0a0e10] text-[#f1f5f4] antialiased selection:bg-[#43c674]/30 selection:text-white">
+
+    <!-- Container Mobile-First Centralizado -->
+    <div id="app-shell" class="max-w-[430px] mx-auto min-h-screen bg-[#121719] text-[#f1f5f4] shadow-2xl relative flex flex-col pb-24">
+
+        <!-- Toast Flutuante (substitui alert/confirm) -->
+        <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 w-[90%] max-w-[390px] z-50 px-4 py-3 rounded-xl text-xs font-semibold shadow-xl border flex items-center gap-2.5 transition-all">
+            <div class="flex-1 space-y-1.5">
+                <span id="toast-text" class="block leading-snug"></span>
+                <button id="toast-action-btn" type="button" onclick="openApiKeySettings()" class="hidden px-2.5 py-1 rounded-lg bg-[#43c674] text-[#0c1a11] text-[11px] font-bold hover:bg-[#3ab468] transition-colors">
+                    Configurar Chave API
+                </button>
+            </div>
+            <button onclick="hideToast()" class="opacity-70 hover:opacity-100 p-0.5 shrink-0" aria-label="Fechar aviso">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <!-- Banner Discreto de Instalação PWA (aparece apenas quando o Chrome liberar beforeinstallprompt) -->
+        <div id="pwa-install-banner" class="hidden mx-4 mt-3 p-3 rounded-2xl bg-[#18222b] border border-[#43c674]/35 flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-[#43c674]/15 text-[#43c674] flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+            </div>
+            <div class="flex-1 min-w-0">
+                <p class="text-xs font-bold text-white truncate">Instalar Desrotula AI</p>
+                <p class="text-[11px] text-[#9ca3af] truncate">Abrir em tela cheia como aplicativo</p>
+            </div>
+            <button type="button" onclick="triggerPwaInstall()" class="px-3 py-1.5 rounded-lg bg-[#43c674] text-[#0c1a11] text-[11px] font-bold shrink-0">Instalar</button>
+            <button type="button" onclick="dismissPwaBanner()" class="p-1 text-[#9ca3af] hover:text-white shrink-0" aria-label="Dispensar">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <!-- Overlay de Carregamento -->
+        <div id="loading-overlay" class="hidden fixed inset-0 z-50 bg-[#0a0e10]/80 backdrop-blur-sm flex items-center justify-center p-6">
+            <div class="w-full max-w-[320px] bg-[#1b2124] border border-white/10 rounded-2xl p-6 text-center space-y-4 shadow-2xl">
+                <div class="w-12 h-12 mx-auto rounded-full border-[3px] border-[#43c674]/25 border-t-[#43c674] animate-spin"></div>
+                <div class="space-y-1">
+                    <h3 id="loading-title" class="text-sm font-bold text-white">Analisando rótulo...</h3>
+                    <p id="loading-subtitle" class="text-xs text-[#9ca3af]">Calculando NOVA, nutrientes e aditivos</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- MODAL: PERFIL E CONFIGURAÇÕES (API KEY + PWA + MATCH COM VOCÊ)        -->
+        <!-- ===================================================================== -->
+        <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center">
+            <div class="w-full max-w-[430px] bg-[#1b2124] border border-white/10 rounded-t-3xl sm:rounded-2xl max-h-[88vh] flex flex-col overflow-hidden">
+                <div class="px-5 py-4 border-b border-white/5 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-base font-bold text-white">Perfil e Configurações</h2>
+                        <p class="text-xs text-[#9ca3af]">Chave API, instalação PWA e preferências</p>
+                    </div>
+                    <button onclick="closeProfileModal()" class="p-1.5 text-[#9ca3af] hover:text-white" aria-label="Fechar">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4 space-y-5">
+                    <!-- Seção 1: Chave da API do Gemini (Uso no Netlify) -->
+                    <div class="p-4 rounded-2xl bg-[#121719] border border-white/10 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-white">Chave da API do Gemini (Netlify)</h3>
+                            <span id="api-key-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-[#9ca3af]">Usando ambiente padrão</span>
+                        </div>
+                        <p class="text-[11px] text-[#9ca3af] leading-relaxed">
+                            Para usar a IA hospedada fora do Gemini (ex: Netlify), cole sua chave gratuita do
+                            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[#43c674] underline font-semibold">Google AI Studio</a>.
+                            Ela fica salva apenas localmente neste celular.
+                        </p>
+                        <div class="relative flex items-center">
+                            <input type="password" id="gemini-api-key-input" placeholder="Cole sua chave AIza..." autocomplete="off" class="w-full h-10 pl-3 pr-10 rounded-xl bg-[#1b2124] border border-white/10 text-xs text-white placeholder-[#9ca3af] focus:outline-none focus:border-[#43c674]">
+                            <button type="button" onclick="toggleApiKeyVisibility()" class="absolute right-2.5 p-1 text-[#9ca3af] hover:text-white" aria-label="Mostrar ou ocultar chave">
+                                <svg id="api-key-eye-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" onclick="saveApiKey()" class="py-2 rounded-xl bg-[#43c674] hover:bg-[#3ab468] text-[#0c1a11] text-xs font-bold transition-colors">Salvar Chave</button>
+                            <button type="button" id="btn-test-api-key" onclick="testApiKey()" class="py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold transition-colors">Testar Chave</button>
+                            <button type="button" onclick="clearApiKey()" class="py-2 rounded-xl bg-[#e5484d]/15 hover:bg-[#e5484d]/25 text-[#ff8a8d] text-xs font-semibold transition-colors">Limpar</button>
+                        </div>
+                        <p id="api-key-test-feedback" class="hidden text-[11px] font-semibold leading-snug"></p>
+                    </div>
+
+                    <!-- Seção 2: Instalação PWA em Tela Cheia -->
+                    <div class="p-4 rounded-2xl bg-[#121719] border border-white/10 space-y-2.5">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-white">Aplicativo em Tela Cheia (PWA)</h3>
+                        <p id="pwa-modal-status" class="text-[11px] text-[#9ca3af] leading-relaxed">
+                            Instale o Desrotula AI na tela inicial do celular para abrir sem barra do navegador.
+                        </p>
+                        <button type="button" id="btn-pwa-install-modal" onclick="triggerPwaInstall()" class="hidden w-full py-2.5 rounded-xl bg-[#43c674]/15 border border-[#43c674]/40 text-[#43c674] text-xs font-bold hover:bg-[#43c674]/25 transition-colors">
+                            Instalar como App no Celular
+                        </button>
+                    </div>
+
+                    <!-- Seção 3: Preferências Alimentares (Match com você) -->
+                    <div class="space-y-2">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#9ca3af] px-1">Preferências Alimentares (Match)</h3>
+                        <div id="profile-options-list" class="space-y-2"></div>
+                    </div>
+                </div>
+                <div class="p-4 border-t border-white/5">
+                    <button onclick="closeProfileModal()" class="w-full py-3 rounded-xl bg-[#43c674] text-[#0c1a11] font-bold text-sm">Concluir</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- MODAL: CRITÉRIOS DE AVALIAÇÃO                                         -->
+        <!-- ===================================================================== -->
+        <div id="criteria-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center">
+            <div class="w-full max-w-[430px] bg-[#1b2124] border border-white/10 rounded-t-3xl sm:rounded-2xl max-h-[85vh] flex flex-col overflow-hidden">
+                <div class="px-5 py-4 border-b border-white/5 flex items-center justify-between">
+                    <h2 class="text-base font-bold text-white">Critérios de Avaliação</h2>
+                    <button onclick="closeCriteriaModal()" class="p-1.5 text-[#9ca3af] hover:text-white">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+                <div class="flex-1 overflow-y-auto p-5 space-y-4 text-xs text-[#d1d5db] leading-relaxed">
+                    <div class="space-y-1">
+                        <h3 class="text-sm font-bold text-[#43c674]">1. Processamento (NOVA — USP)</h3>
+                        <p class="text-[#9ca3af]">Avalia se o alimento é in natura (Grupo 1), ingrediente culinário (Grupo 2), processado (Grupo 3) ou ultraprocessado (Grupo 4).</p>
+                    </div>
+                    <div class="space-y-1">
+                        <h3 class="text-sm font-bold text-[#43c674]">2. Nutrientes (Lupa ANVISA)</h3>
+                        <p class="text-[#9ca3af]">Aplica a RDC nº 429/2020 para identificar excesso de açúcar adicionado (&ge;15g/100g), gordura saturada (&ge;6g/100g) e sódio (&ge;600mg/100g).</p>
+                    </div>
+                    <div class="space-y-1">
+                        <h3 class="text-sm font-bold text-[#43c674]">3. Aditivos e Nota (0–100)</h3>
+                        <p class="text-[#9ca3af]">Identifica aditivos cosméticos e industriais (corantes, aromatizantes, emulsificantes, espessantes e edulcorantes).</p>
+                        <div class="flex gap-2 pt-1.5 font-bold text-[11px]">
+                            <span class="px-2.5 py-1 rounded-lg bg-[#e5484d] text-white">0–39 Evitar</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-[#f5b800] text-white">40–69 Atenção</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-[#43c674] text-white">70–100 Ótimo</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // ESTADO GLOBAL, STORAGE E DADOS INICIAIS
+        // =========================================================================
+        const STORAGE_HISTORY = 'desrotula_ai_history_v4';
+        const STORAGE_SAVED = 'desrotula_ai_saved_v4';
+        const STORAGE_PROFILE = 'desrotula_ai_profile_v4';
+        const STORAGE_API_KEY = 'desrotula_gemini_api_key';
+
+        let deferredPwaPrompt = null;
+            { key: 'semLactose', label: 'Sem lactose', desc: 'Alertar leite e derivados' },
+            { key: 'semAcucar', label: 'Sem açúcar adicionado', desc: 'Evitar açúcares adicionados' },
+            { key: 'vegano', label: 'Vegano', desc: 'Sem ingredientes de origem animal' },
+            { key: 'baixoSodio', label: 'Baixo sódio', desc: 'Alertar sódio elevado' },
+            { key: 'evitarUltraprocessados', label: 'Evitar ultraprocessados', desc: 'Priorizar NOVA 1 a 3' },
+            { key: 'controleCalorico', label: 'Controle calórico', desc: 'Destacar produtos mais leves' }
+        ];
+
+        const SEED_PRODUCTS = [
+            {
+                id: 'seed-pomarola',
+                nome: 'Molho de Tomate Tradicional',
+                marca: 'Pomarola',
+                peso: '300 g',
+                pesoGramas: 300,
+                nota: 65,
+                processamento: 45,
+                nutrientes: 72,
+                aditivos: 80,
+                classificacaoNova: 4,
+                explicacaoProcessamento: 'Classificado no Grupo 4 (Ultraprocessado) devido à presença de amido modificado e aromatizante.',
+                explicacaoNutrientes: 'Baixo em calorias (21 Kcal/100g) e sem açúcares adicionados, mas com teor moderado de sódio.',
+                explicacaoAditivos: 'Contém amido modificado e aromatizante, considerados de baixo risco, mas marcadores de ultraprocessamento.',
+                selosAnvisa: [],
+                listaAditivos: [
+                    { nome: 'Amido modificado', funcao: 'Espessante industrial', risco: 'Baixo' },
+                    { nome: 'Aromatizante', funcao: 'Realce de aroma', risco: 'Moderado' }
+                ],
+                ingredientesTexto: 'Tomate, amido modificado, sal, cebola, salsa, aipo e aromatizante. NÃO CONTÉM GLÚTEN. ALÉRGICOS: PODE CONTER SOJA E LEITE.',
+                tabelaNutricional: {
+                    calorias: 21, carboidratos: 4.3, acucaresTotais: 3.3, acucaresAdicionados: 0,
+                    proteinas: 0.9, gordurasTotais: 0, gordurasSaturadas: 0, gordurasTrans: 0,
+                    fibras: 1.6, sodio: 238
+                },
+                alergenos: ['soja', 'leite'],
+                tagsDieta: { contemGluten: false, contemLactose: true, acucarAdicionado: false, vegano: true },
+                imagem: 'https://placehold.co/300x300/1b2124/43c674?text=Pomarola+300g',
+                alternativas: [
+                    { nome: 'Passata de Tomate Tradicional', marca: 'La Pianezza', notaEstimada: 95, motivo: 'Apenas tomate e sal, sem aditivos' },
+                    { nome: 'Tomate Pelado Inteiro', marca: 'Mutti', notaEstimada: 98, motivo: '100% tomate italiano, NOVA Grupo 1' },
+                    { nome: 'Molho de Tomate Orgânico', marca: 'Mãe Terra', notaEstimada: 88, motivo: 'Ingredientes naturais e sem aromatizantes' }
+                ]
+            },
+            {
+                id: 'seed-piracanjuba',
+                nome: 'Creme de Leite Leve UHT Homogeneizado',
+                marca: 'Piracanjuba',
+                peso: '200 g',
+                pesoGramas: 200,
+                nota: 60,
+                processamento: 40,
+                nutrientes: 62,
+                aditivos: 75,
+                classificacaoNova: 4,
+                explicacaoProcessamento: 'Contém estabilizantes e espessantes industriais (carragena e celulose microcristalina), caracterizando NOVA 4.',
+                explicacaoNutrientes: 'Teor elevado de gordura saturada (11g/100g), exigindo atenção à quantidade consumida.',
+                explicacaoAditivos: 'Possui espessantes comuns em cremes UHT de caixinha para evitar separação de fases.',
+                selosAnvisa: ['GORDURA SATURADA'],
+                listaAditivos: [
+                    { nome: 'Celulose microcristalina', funcao: 'Estabilizante', risco: 'Baixo' },
+                    { nome: 'Carragena', funcao: 'Espessante', risco: 'Moderado' }
+                ],
+                ingredientesTexto: 'Creme de leite, leite em pó desnatado, estabilizantes celulose microcristalina, carboximetilcelulose sódica e espessante carragena. NÃO CONTÉM GLÚTEN. ALÉRGICOS: CONTÉM LEITE E DERIVADOS.',
+                tabelaNutricional: {
+                    calorias: 175, carboidratos: 3.5, acucaresTotais: 3.5, acucaresAdicionados: 0,
+                    proteinas: 2.2, gordurasTotais: 17, gordurasSaturadas: 11, gordurasTrans: 0,
+                    fibras: 0, sodio: 45
+                },
+                alergenos: ['leite'],
+                tagsDieta: { contemGluten: false, contemLactose: true, acucarAdicionado: false, vegano: false },
+                imagem: 'https://placehold.co/300x300/1b2124/f5b800?text=Piracanjuba+200g',
+                alternativas: [
+                    { nome: 'Creme de Leite Fresco Pasteurizado', marca: 'Verde Campo', notaEstimada: 86, motivo: 'Apenas creme de leite, sem espessantes' },
+                    { nome: 'Iogurte Natural Integral', marca: 'Nestlé', notaEstimada: 92, motivo: 'Menos gordura saturada e apenas 2 ingredientes' },
+                    { nome: 'Creme de Ricota Light', marca: 'Tirolez', notaEstimada: 78, motivo: 'Menor densidade calórica para receitas' }
+                ]
+            },
+            {
+                id: 'seed-moca',
+                nome: 'Leite Condensado Semidesnatado',
+                marca: 'Moça',
+                peso: '395 g',
+                pesoGramas: 395,
+                nota: 70,
+                processamento: 72,
+                nutrientes: 42,
+                aditivos: 95,
+                classificacaoNova: 3,
+                explicacaoProcessamento: 'Classificado no Grupo 3 (Processado): lista curta e limpa, sem aditivos artificiais.',
+                explicacaoNutrientes: 'Alto teor de açúcares adicionados (44g/100g) e alta densidade calórica (315 Kcal/100g).',
+                explicacaoAditivos: 'Livre de corantes, aromatizantes ou espessantes artificiais.',
+                selosAnvisa: ['AÇÚCAR ADICIONADO'],
+                listaAditivos: [],
+                ingredientesTexto: 'Leite semidesnatado, açúcar e lactose. NÃO CONTÉM GLÚTEN. ALÉRGICOS: CONTÉM LEITE E DERIVADOS.',
+                tabelaNutricional: {
+                    calorias: 315, carboidratos: 56, acucaresTotais: 56, acucaresAdicionados: 44,
+                    proteinas: 7.2, gordurasTotais: 6.0, gordurasSaturadas: 3.8, gordurasTrans: 0,
+                    fibras: 0, sodio: 110
+                },
+                alergenos: ['leite'],
+                tagsDieta: { contemGluten: false, contemLactose: true, acucarAdicionado: true, vegano: false },
+                imagem: 'https://placehold.co/300x300/1b2124/43c674?text=Moca+395g',
+                alternativas: [
+                    { nome: 'Leite em Pó Integral', marca: 'Ninho', notaEstimada: 88, motivo: 'Sem açúcar adicionado, NOVA Grupo 1' },
+                    { nome: 'Doce de Leite Sem Adição de Açúcar', marca: 'Hué', notaEstimada: 76, motivo: 'Redução expressiva de açúcares' },
+                    { nome: 'Pasta de Tâmaras Natural', marca: 'Monama', notaEstimada: 90, motivo: 'Adoça receitas naturalmente com fibras' }
+                ]
+            }
+        ];
+
+        const RECOMMENDED_PRODUCTS = [
+            { ...SEED_PRODUCTS[2], id: 'rec-moca' },
+            { ...SEED_PRODUCTS[0], id: 'rec-pomarola' }
+        ];
+
+        let currentView = 'products';
+        let previousView = 'products';
+        let productsSubtab = 'historico';
+        let scanMode = 'codigo';
+        let currentProduct = null;
+        let simulatedPortionGrams = 100;
+        let currentPackGrams = 300;
+        let nutritionMode = '100g';
+        let lastSearchQuery = '';
+        let searchTimer = null;
+
+        // Estado das Câmeras e Fotos
+        let html5QrScanner = null;
+        let isBarcodeRunning = false;
+        let liveCameraStream = null;
+        let cameraFacing = 'environment';
+        let capturedPhotos = []; // { id, base64, mimeType, dataUrl }
+
+        // =========================================================================
+        // INICIALIZAÇÃO
+        // =========================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!localStorage.getItem(STORAGE_HISTORY)) {
+                localStorage.setItem(STORAGE_HISTORY, JSON.stringify(SEED_PRODUCTS));
+            }
+            initPwaSupport();
+            updateProfileBadges();
+            renderProductsList();
+            navigateTo('products');
+
+            // Header compacto fixo na tela de detalhes
+            window.addEventListener('scroll', () => {
+                const detail = document.getElementById('view-detail');
+                const sticky = document.getElementById('detail-sticky-header');
+                if (detail.classList.contains('hidden')) {
+                    sticky.classList.add('hidden');
+                    return;
+                }
+                sticky.classList.toggle('hidden', window.scrollY < 190);
+            }, { passive: true });
+        });
+
+        // =========================================================================
+        // PWA (MANIFEST DINÂMICO COM PNG VIA CANVAS + BEFOREINSTALLPROMPT)
+        // =========================================================================
+        function createPwaIconDataUrl(size) {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            // Fundo arredondado #121719
+            ctx.fillStyle = '#121719';
+            ctx.fillRect(0, 0, size, size);
+            // Escudo central verde #43c674
+            const s = size / 192;
+            ctx.save();
+            ctx.scale(s, s);
+            ctx.beginPath();
+            ctx.moveTo(96, 30);
+            ctx.lineTo(146, 52);
+            ctx.lineTo(146, 94);
+            ctx.bezierCurveTo(146, 130, 125, 157, 96, 166);
+            ctx.bezierCurveTo(67, 157, 46, 130, 46, 94);
+            ctx.lineTo(46, 52);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(67, 198, 116, 0.16)';
+            ctx.fill();
+            ctx.lineWidth = 8;
+            ctx.strokeStyle = '#43c674';
+            ctx.stroke();
+            // Lupa interna
+            ctx.beginPath();
+            ctx.arc(91, 90, 22, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(107, 106);
+            ctx.lineTo(124, 123);
+            ctx.lineCap = 'round';
+            ctx.lineWidth = 9;
+            ctx.stroke();
+            ctx.restore();
+            return canvas.toDataURL('image/png');
+        }
+
+        function initPwaSupport() {
+            try {
+                const icon192 = createPwaIconDataUrl(192);
+                const icon512 = createPwaIconDataUrl(512);
+                const appleLink = document.getElementById('apple-touch-icon-link');
+                if (appleLink) appleLink.href = icon192;
+
+                const manifest = {
+                    name: 'Desrotula AI',
+                    short_name: 'Desrotula',
+                    description: 'Análise de rótulos com Classificação NOVA, Lupa ANVISA e Eficiência Calórica',
+                    start_url: window.location.pathname || './',
+                    scope: './',
+                    display: 'standalone',
+                    orientation: 'portrait',
+                    background_color: '#121719',
+                    theme_color: '#121719',
+                    icons: [
+                        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                    ]
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const manifestLink = document.getElementById('pwa-manifest-link');
+                if (manifestLink) manifestLink.href = URL.createObjectURL(blob);
+            } catch {}
+
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPwaPrompt = e;
+                if (!sessionStorage.getItem('desrotula_pwa_banner_dismissed')) {
+                    document.getElementById('pwa-install-banner')?.classList.remove('hidden');
+                }
+                updatePwaModalUi();
+            });
+
+            window.addEventListener('appinstalled', () => {
+                deferredPwaPrompt = null;
+                document.getElementById('pwa-install-banner')?.classList.add('hidden');
+                updatePwaModalUi();
+                showToast('Desrotula AI instalado com sucesso!', 'success');
+            });
+        }
+
+        function isRunningStandalone() {
+            return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        }
+
+        function updatePwaModalUi() {
+            const statusEl = document.getElementById('pwa-modal-status');
+            const btnEl = document.getElementById('btn-pwa-install-modal');
+            if (!statusEl || !btnEl) return;
+
+            if (isRunningStandalone()) {
+                statusEl.textContent = 'App instalado em tela cheia (modo standalone ativo).';
+                statusEl.className = 'text-[11px] font-semibold text-[#43c674] leading-relaxed';
+                btnEl.classList.add('hidden');
+            } else if (deferredPwaPrompt) {
+                statusEl.textContent = 'Seu navegador suporta instalação direta como aplicativo em tela cheia.';
+                statusEl.className = 'text-[11px] text-[#9ca3af] leading-relaxed';
+                btnEl.classList.remove('hidden');
+            } else if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+                statusEl.textContent = 'No iPhone/Safari: toque no ícone Compartilhar (quadrado com seta) e depois em "Adicionar à Tela de Início".';
+                statusEl.className = 'text-[11px] text-[#9ca3af] leading-relaxed';
+                btnEl.classList.add('hidden');
+            } else {
+                statusEl.textContent = 'No Chrome (Android): abra o menu (⋮) no topo direito e toque em "Instalar aplicativo" ou "Adicionar à tela inicial".';
+                statusEl.className = 'text-[11px] text-[#9ca3af] leading-relaxed';
+                btnEl.classList.add('hidden');
+            }
+        }
+
+        async function triggerPwaInstall() {
+            if (!deferredPwaPrompt) return;
+            deferredPwaPrompt.prompt();
+            try {
+                const { outcome } = await deferredPwaPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    document.getElementById('pwa-install-banner')?.classList.add('hidden');
+                }
+            } catch {}
+            deferredPwaPrompt = null;
+            updatePwaModalUi();
+        }
+
+        function dismissPwaBanner() {
+            sessionStorage.setItem('desrotula_pwa_banner_dismissed', '1');
+            document.getElementById('pwa-install-banner')?.classList.add('hidden');
+        }
+
+        // =========================================================================
+        // CHAVE DE API DO GEMINI (LOCALSTORAGE)
+        // =========================================================================
+        function getSavedApiKey() {
+            return (localStorage.getItem(STORAGE_API_KEY) || '').trim();
+        }
+
+        function updateApiKeyUi() {
+            const key = getSavedApiKey();
+            const input = document.getElementById('gemini-api-key-input');
+            const badge = document.getElementById('api-key-status-badge');
+            if (input) input.value = key;
+            if (badge) {
+                if (key) {
+                    badge.textContent = 'Chave própria ativa';
+                    badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#43c674]/20 text-[#43c674] border border-[#43c674]/40';
+                } else {
+                    badge.textContent = 'Usando ambiente padrão';
+                    badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-[#9ca3af]';
+                }
+            }
+        }
+
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('gemini-api-key-input');
+            if (!input) return;
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+
+        function saveApiKey() {
+            const val = (document.getElementById('gemini-api-key-input')?.value || '').trim();
+            const feedback = document.getElementById('api-key-test-feedback');
+            if (!val) {
+                localStorage.removeItem(STORAGE_API_KEY);
+                updateApiKeyUi();
+                updateProfileBadges();
+                showToast('Chave removida. Usando ambiente padrão.', 'success');
+                return;
+            }
+            localStorage.setItem(STORAGE_API_KEY, val);
+            updateApiKeyUi();
+            updateProfileBadges();
+            if (feedback) {
+                feedback.textContent = 'Chave salva localmente neste dispositivo.';
+                feedback.className = 'text-[11px] font-semibold text-[#43c674]';
+            }
+            showToast('Chave da API salva com sucesso!', 'success');
+        }
+
+        function clearApiKey() {
+            localStorage.removeItem(STORAGE_API_KEY);
+            const feedback = document.getElementById('api-key-test-feedback');
+            if (feedback) feedback.classList.add('hidden');
+            updateApiKeyUi();
+            updateProfileBadges();
+            showToast('Chave da API removida.', 'success');
+        }
+
+        async function testApiKey() {
+            const val = (document.getElementById('gemini-api-key-input')?.value || '').trim() || getSavedApiKey();
+            const feedback = document.getElementById('api-key-test-feedback');
+            const btn = document.getElementById('btn-test-api-key');
+            if (!val) {
+                if (feedback) {
+                    feedback.textContent = 'Cole uma chave de API do Google AI Studio antes de testar.';
+                    feedback.className = 'text-[11px] font-semibold text-[#ff8a8d]';
+                }
+                return;
+            }
+            if (btn) btn.textContent = 'Testando...';
+            try {
+                const payload = { contents: [{ role: 'user', parts: [{ text: 'Responda apenas OK' }] }] };
+                let res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(val)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) {
+                    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(val)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                }
+                if (res.ok) {
+                    localStorage.setItem(STORAGE_API_KEY, val);
+                    updateApiKeyUi();
+                    updateProfileBadges();
+                    if (feedback) {
+                        feedback.textContent = 'Conectado com sucesso! Sua chave está ativa e pronta para uso.';
+                        feedback.className = 'text-[11px] font-semibold text-[#43c674]';
+                    }
+                } else {
+                    const errJson = await res.json().catch(() => ({}));
+                    const detail = errJson?.error?.message || `HTTP ${res.status}`;
+                    if (feedback) {
+                        feedback.textContent = `Falha na verificação: ${detail}`;
+                        feedback.className = 'text-[11px] font-semibold text-[#ff8a8d]';
+                    }
+                }
+            } catch {
+                if (feedback) {
+                    feedback.textContent = 'Erro de rede ao testar a chave. Verifique sua conexão.';
+                    feedback.className = 'text-[11px] font-semibold text-[#ff8a8d]';
+                }
+            } finally {
+                if (btn) btn.textContent = 'Testar Chave';
+            }
+        }
+
+        function openApiKeySettings() {
+            hideToast();
+            openProfileModal();
+            setTimeout(() => document.getElementById('gemini-api-key-input')?.focus(), 120);
+        }
+            currentView = view;
+
+            ['products', 'search', 'scan', 'detail'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+            });
+            document.getElementById(`view-${view}`).classList.remove('hidden');
+            document.getElementById('bottom-nav').classList.remove('hidden');
+            document.getElementById('detail-sticky-header').classList.add('hidden');
+
+            // Atualiza cores e linhas da barra inferior
+            const isProd = view === 'products';
+            const isSearch = view === 'search';
+            document.getElementById('nav-products').className = `relative h-full flex flex-col items-center justify-center gap-1 ${isProd ? 'text-[#43c674]' : 'text-[#9ca3af]'}`;
+            document.getElementById('nav-line-products').classList.toggle('hidden', !isProd);
+            document.getElementById('nav-search').className = `relative h-full flex flex-col items-center justify-center gap-1 ${isSearch ? 'text-[#43c674]' : 'text-[#9ca3af]'}`;
+            document.getElementById('nav-line-search').classList.toggle('hidden', !isSearch);
+
+            if (isProd) renderProductsList();
+            window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+
+        function openDetailView(product) {
+            stopAllCameras();
+            previousView = currentView === 'detail' ? previousView : currentView;
+            currentProduct = product;
+            simulatedPortionGrams = 100;
+            nutritionMode = '100g';
+
+            ['products', 'search', 'scan'].forEach(v => document.getElementById(`view-${v}`).classList.add('hidden'));
+            document.getElementById('bottom-nav').classList.add('hidden');
+            document.getElementById('view-detail').classList.remove('hidden');
+            document.getElementById('detail-sticky-header').classList.add('hidden');
+
+            renderDetailScreen(product);
+            window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+
+        function closeDetailView() {
+            document.getElementById('detail-sticky-header').classList.add('hidden');
+            navigateTo(previousView || 'products');
+        }
+
+        // =========================================================================
+        // VIEW 1: MEUS PRODUTOS
+        // =========================================================================
+        function switchProductsSubtab(subtab) {
+            productsSubtab = subtab;
+            ['recomendacoes', 'historico', 'salvos'].forEach(t => {
+                const btn = document.getElementById(`ptab-${t}`);
+                const active = t === subtab;
+                btn.className = `pb-3 pt-1 text-sm font-semibold border-b-2 transition-colors ${active ? 'text-[#43c674] border-[#43c674]' : 'text-[#9ca3af] border-transparent'}`;
+            });
+            renderProductsList();
+        }
+
+        function getHistory() {
+            try { return JSON.parse(localStorage.getItem(STORAGE_HISTORY) || '[]'); } catch { return []; }
+        }
+
+        function saveToHistory(product) {
+            const list = getHistory().filter(item => item.id !== product.id);
+            list.unshift(product);
+            localStorage.setItem(STORAGE_HISTORY, JSON.stringify(list.slice(0, 40)));
+        }
+
+        function getSavedIds() {
+            try { return JSON.parse(localStorage.getItem(STORAGE_SAVED) || '[]'); } catch { return []; }
+        }
+
+        function renderProductsList() {
+            const container = document.getElementById('products-list');
+            let items = [];
+            if (productsSubtab === 'historico') items = getHistory();
+            else if (productsSubtab === 'recomendacoes') items = RECOMMENDED_PRODUCTS;
+            else {
+                const savedIds = getSavedIds();
+                items = getHistory().filter(p => savedIds.includes(p.id));
+            }
+
+            if (items.length === 0) {
+                container.innerHTML = `
+                    <div class="py-16 text-center space-y-2">
+                        <p class="text-sm font-semibold text-white">Nenhum produto por aqui</p>
+                        <p class="text-xs text-[#9ca3af]">Escaneie um rótulo ou pesquise um produto para começar.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = items.map(p => {
+                const fallback = `https://placehold.co/144x144/1b2124/9ca3af?text=${encodeURIComponent((p.marca || p.nome).slice(0, 10))}`;
+                return `
+                    <button onclick="openProductById('${p.id}', '${productsSubtab}')" class="w-full py-3.5 flex items-center gap-3.5 text-left hover:bg-white/[0.02] transition-colors">
+                        <img src="${p.imagem || fallback}" onerror="this.src='${fallback}'" alt="${escapeHtml(p.nome)}" class="w-[72px] h-[72px] rounded-xl object-cover bg-[#1b2124] border border-white/5 shrink-0">
+                        <div class="flex-1 min-w-0 space-y-1">
+                            <h3 class="text-sm font-semibold text-[#f1f5f4] leading-snug line-clamp-2">${escapeHtml(p.nome)}</h3>
+                            <p class="text-xs text-[#9ca3af] truncate">${escapeHtml(p.marca || 'Marca não informada')}</p>
+                            <div class="pt-0.5">
+                                <span class="inline-flex items-center justify-center w-11 h-8 rounded-lg font-bold text-sm text-white ${getScoreBgClass(p.nota)}">${p.nota}</span>
+                            </div>
+                        </div>
+                        <svg class="w-5 h-5 text-[#9ca3af] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function openProductById(id, source) {
+            const list = source === 'recomendacoes' ? RECOMMENDED_PRODUCTS : getHistory();
+            const found = list.find(p => p.id === id);
+            if (found) openDetailView(found);
+        }
+
+        // =========================================================================
+        // VIEW 2: BUSCA (NOME OU EAN + OPEN FOOD FACTS + GEMINI)
+        // =========================================================================
+        function openBarcodeFromSearch() {
+            navigateTo('scan');
+            switchScanMode('codigo');
+        }
+
+        function quickSearch(term) {
+            const input = document.getElementById('search-input');
+            input.value = term;
+            handleSearchInput(term);
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            handleSearchInput('');
+        }
+
+        function handleSearchInput(val) {
+            const query = val.trim();
+            lastSearchQuery = query;
+            document.getElementById('search-clear-btn').classList.toggle('hidden', !query);
+
+            if (!query) {
+                document.getElementById('search-empty-state').classList.remove('hidden');
+                document.getElementById('search-results-area').classList.add('hidden');
+                return;
+            }
+
+            document.getElementById('search-empty-state').classList.add('hidden');
+            document.getElementById('search-results-area').classList.remove('hidden');
+            document.getElementById('search-ai-direct-label').textContent = `Analisar "${query}" direto com IA`;
+
+            clearTimeout(searchTimer);
+            if (/^\d{8,14}$/.test(query)) {
+                searchTimer = setTimeout(() => lookupBarcode(query), 350);
+            } else if (query.length >= 2) {
+                searchTimer = setTimeout(() => searchOpenFoodFacts(query), 450);
+            }
+        }
+
+        function handleSearchSubmit(e) {
+            e.preventDefault();
+            const q = document.getElementById('search-input').value.trim();
+            if (!q) return;
+            if (/^\d{8,14}$/.test(q)) lookupBarcode(q);
+            else searchOpenFoodFacts(q);
+        }
+
+        async function searchOpenFoodFacts(query) {
+            const loadingEl = document.getElementById('search-loading-inline');
+            const listEl = document.getElementById('search-off-list');
+            loadingEl.classList.remove('hidden');
+            listEl.innerHTML = '';
+
+            try {
+                const url = `https://br.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=12`;
+                const res = await fetch(url);
+                const data = await res.json();
+                loadingEl.classList.add('hidden');
+
+                const products = (data.products || []).filter(p => p.product_name);
+                if (products.length === 0) {
+                    listEl.innerHTML = `<p class="text-xs text-[#9ca3af] text-center py-4">Nenhum item no Open Food Facts. Use o botão acima para analisar direto com IA.</p>`;
+                    return;
+                }
+
+                window._offSearchCache = products;
+                listEl.innerHTML = products.map((p, idx) => {
+                    const fallback = `https://placehold.co/112x112/1b2124/9ca3af?text=OFF`;
+                    const img = p.image_front_small_url || p.image_front_url || fallback;
+                    return `
+                        <button onclick="evaluateOffByIndex(${idx})" class="w-full p-3 rounded-2xl bg-[#1b2124] border border-white/5 hover:border-[#43c674]/40 flex items-center gap-3 text-left transition-colors">
+                            <img src="${img}" onerror="this.src='${fallback}'" class="w-14 h-14 rounded-xl object-cover bg-[#121719] shrink-0" alt="">
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-semibold text-white truncate">${escapeHtml(p.product_name)}</p>
+                                <p class="text-xs text-[#9ca3af] truncate">${escapeHtml(p.brands || 'Marca não informada')}${p.quantity ? ' • ' + escapeHtml(p.quantity) : ''}</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg bg-[#43c674]/15 text-[#43c674] text-[11px] font-bold shrink-0">Avaliar</span>
+                        </button>
+                    `;
+                }).join('');
+            } catch {
+                loadingEl.classList.add('hidden');
+                listEl.innerHTML = `<p class="text-xs text-[#9ca3af] text-center py-4">Open Food Facts indisponível no momento. Use o botão acima para analisar com IA.</p>`;
+            }
+        }
+
+        function evaluateOffByIndex(idx) {
+            const p = (window._offSearchCache || [])[idx];
+            if (p) evaluateOpenFoodFactsProduct(p);
+        }
+
+        async function lookupBarcode(ean) {
+            showLoading(`Buscando EAN ${ean}...`, 'Consultando Open Food Facts Brasil');
+            try {
+                let res = await fetch(`https://br.openfoodfacts.org/api/v2/product/${encodeURIComponent(ean)}.json`);
+                let data = await res.json();
+                if (data.status !== 1 || !data.product) {
+                    res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(ean)}.json`);
+                    data = await res.json();
+                }
+                if (data.status === 1 && data.product) {
+                    await evaluateOpenFoodFactsProduct(data.product, ean);
+                } else {
+                    hideLoading();
+                    showToast(`Código ${ean} não encontrado na base. Fotografe o rótulo na aba Foto!`, 'error');
+                }
+            } catch {
+                hideLoading();
+                showToast('Erro ao consultar código de barras. Tente novamente.', 'error');
+            }
+        }
+
+        async function analyzeSearchQueryDirect() {
+            if (!lastSearchQuery) return;
+            await runGeminiAnalysis(
+                [{ text: `Avalie o produto brasileiro "${lastSearchQuery}" usando a formulação padrão vendida no Brasil.` }],
+                null,
+                `Analisando "${lastSearchQuery}"...`
+            );
+        }
+
+        async function evaluateOpenFoodFactsProduct(p, ean = '') {
+            const nut = p.nutriments || {};
+            const ingText = p.ingredients_text_pt || p.ingredients_text || '';
+            const offNutri = {
+                calorias: nut['energy-kcal_100g'] != null ? Number(nut['energy-kcal_100g']) : null,
+                carboidratos: nut.carbohydrates_100g != null ? Number(nut.carbohydrates_100g) : null,
+                acucaresTotais: nut.sugars_100g != null ? Number(nut.sugars_100g) : null,
+                acucaresAdicionados: nut['added-sugars_100g'] != null ? Number(nut['added-sugars_100g']) : null,
+                proteinas: nut.proteins_100g != null ? Number(nut.proteins_100g) : null,
+                gordurasTotais: nut.fat_100g != null ? Number(nut.fat_100g) : null,
+                gordurasSaturadas: nut['saturated-fat_100g'] != null ? Number(nut['saturated-fat_100g']) : null,
+                gordurasTrans: nut['trans-fat_100g'] != null ? Number(nut['trans-fat_100g']) : null,
+                fibras: nut.fiber_100g != null ? Number(nut.fiber_100g) : null,
+                sodio: nut.sodium_100g != null ? Math.round(Number(nut.sodium_100g) * 1000) : null
+            };
+            const prompt = `Avalie este produto do Open Food Facts${ean ? ` (EAN ${ean})` : ''}:\nNome: ${p.product_name || 'Produto'}\nMarca: ${p.brands || ''}\nPeso: ${p.quantity || ''}\nIngredientes: ${ingText || 'Não informado (use padrão brasileiro)'}\nNutrientes por 100g: ${JSON.stringify(offNutri)}`;
+            const hero = p.image_front_url || p.image_front_small_url || null;
+            await runGeminiAnalysis([{ text: prompt }], hero, `Avaliando ${p.product_name || 'produto'}...`, {
+                ingredientesTexto: ingText,
+                tabelaNutricional: offNutri
+            });
+        }
+
+        // =========================================================================
+        // VIEW 3: SCAN (CÓDIGO DE BARRAS + CÂMERA AO VIVO + TEXTO)
+        // =========================================================================
+        function switchScanMode(mode) {
+            stopAllCameras();
+            scanMode = mode;
+            ['codigo', 'foto', 'texto'].forEach(m => {
+                const btn = document.getElementById(`stab-${m}`);
+                const panel = document.getElementById(`spanel-${m}`);
+                const active = m === mode;
+                btn.className = active
+                    ? 'py-2 rounded-lg text-xs font-bold bg-[#43c674] text-[#0c1a11] transition-colors'
+                    : 'py-2 rounded-lg text-xs font-semibold text-[#9ca3af] hover:text-white transition-colors';
+                panel.classList.toggle('hidden', !active);
+            });
+        }
+
+        function stopAllCameras() {
+            stopBarcodeScanner();
+            stopLiveCamera();
+        }
+
+        async function toggleBarcodeScanner() {
+            if (isBarcodeRunning) {
+                stopBarcodeScanner();
+            } else {
+                await startBarcodeScanner();
+            }
+        }
+
+        async function startBarcodeScanner() {
+            if (typeof Html5Qrcode === 'undefined') {
+                showToast('Leitor de código de barras indisponível. Digite o código manualmente.', 'error');
+                return;
+            }
+            const btn = document.getElementById('btn-toggle-barcode');
+            try {
+                html5QrScanner = new Html5Qrcode('barcode-reader');
+                document.getElementById('barcode-placeholder').classList.add('hidden');
+                document.getElementById('barcode-frame').classList.remove('hidden');
+                btn.textContent = 'Parar Scanner';
+                btn.className = 'w-full py-3 rounded-xl bg-[#e5484d] text-white font-bold text-sm transition-colors';
+                isBarcodeRunning = true;
+
+                await html5QrScanner.start(
+                    { facingMode: 'environment' },
+                    { fps: 10, qrbox: { width: 240, height: 110 } },
+                    (decodedText) => {
+                        stopBarcodeScanner();
+                        lookupBarcode(decodedText.trim());
+                    },
+                    () => {}
+                );
+            } catch {
+                stopBarcodeScanner();
+                showToast('Não foi possível acessar a câmera. Digite o código EAN manualmente.', 'error');
+            }
+        }
+
+        function stopBarcodeScanner() {
+            isBarcodeRunning = false;
+            const btn = document.getElementById('btn-toggle-barcode');
+            if (btn) {
+                btn.textContent = 'Iniciar Scanner';
+                btn.className = 'w-full py-3 rounded-xl bg-[#43c674] hover:bg-[#3ab468] text-[#0c1a11] font-bold text-sm transition-colors';
+            }
+            document.getElementById('barcode-placeholder')?.classList.remove('hidden');
+            document.getElementById('barcode-frame')?.classList.add('hidden');
+            if (html5QrScanner) {
+                const ref = html5QrScanner;
+                html5QrScanner = null;
+                try { ref.stop().then(() => ref.clear()).catch(() => {}); } catch {}
+            }
+        }
+
+        function handleManualEanSubmit(e) {
+            e.preventDefault();
+            const ean = document.getElementById('manual-ean-input').value.replace(/\D/g, '');
+            if (ean.length < 8) {
+                showToast('Digite um código de barras válido (8 a 14 dígitos).', 'error');
+                return;
+            }
+            lookupBarcode(ean);
+        }
+
+        // Câmera ao vivo (Modo Foto)
+        async function openLiveCamera() {
+            if (capturedPhotos.length >= 2) {
+                showToast('Limite de 2 fotos atingido. Remova uma para tirar outra.', 'error');
+                return;
+            }
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                document.getElementById('camera-fallback-input').click();
+                return;
+            }
+            try {
+                stopLiveCamera();
+                liveCameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: cameraFacing, width: { ideal: 1280 }, height: { ideal: 960 } },
+                    audio: false
+                });
+                const video = document.getElementById('live-camera-video');
+                video.srcObject = liveCameraStream;
+                document.getElementById('live-camera-box').classList.remove('hidden');
+                document.getElementById('live-cam-counter').textContent = `${capturedPhotos.length}/2`;
+            } catch {
+                // Fallback automático se permissão bloqueada
+                document.getElementById('camera-fallback-input').click();
+            }
+        }
+
+        function stopLiveCamera() {
+            if (liveCameraStream) {
+                liveCameraStream.getTracks().forEach(t => t.stop());
+                liveCameraStream = null;
+            }
+            const video = document.getElementById('live-camera-video');
+            if (video) video.srcObject = null;
+            document.getElementById('live-camera-box')?.classList.add('hidden');
+        }
+
+        async function switchCameraFacing() {
+            cameraFacing = cameraFacing === 'environment' ? 'user' : 'environment';
+            await openLiveCamera();
+        }
+
+        function captureLivePhoto() {
+            const video = document.getElementById('live-camera-video');
+            if (!video || !video.videoWidth) return;
+            const canvas = document.createElement('canvas');
+            const maxDim = 1280;
+            let w = video.videoWidth, h = video.videoHeight;
+            if (w > maxDim || h > maxDim) {
+                if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(video, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            capturedPhotos.push({
+                id: Date.now() + Math.random().toString(36).slice(2, 6),
+                mimeType: 'image/jpeg',
+                base64: dataUrl.split(',')[1],
+                dataUrl
+            });
+            renderPhotoPreviews();
+            if (capturedPhotos.length >= 2) stopLiveCamera();
+            else document.getElementById('live-cam-counter').textContent = `${capturedPhotos.length}/2`;
+        }
+
+        async function handleGalleryFiles(fileList) {
+            if (!fileList || !fileList.length) return;
+            const slots = 2 - capturedPhotos.length;
+            const files = Array.from(fileList).slice(0, slots);
+            for (const f of files) {
+                if (!f.type.startsWith('image/')) continue;
+                const dataUrl = await compressFileToJpeg(f, 1280, 0.85);
+                capturedPhotos.push({
+                    id: Date.now() + Math.random().toString(36).slice(2, 6),
+                    mimeType: 'image/jpeg',
+                    base64: dataUrl.split(',')[1],
+                    dataUrl
+                });
+            }
+            document.getElementById('gallery-file-input').value = '';
+            document.getElementById('camera-fallback-input').value = '';
+            renderPhotoPreviews();
+        }
+
+        function compressFileToJpeg(file, maxDim, quality) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = reject;
+                reader.onload = e => {
+                    const img = new Image();
+                    img.onerror = reject;
+                    img.onload = () => {
+                        let w = img.width, h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                            else { w = Math.round(w * maxDim / h); h = maxDim; }
+                        }
+                        const c = document.createElement('canvas');
+                        c.width = w; c.height = h;
+                        c.getContext('2d').drawImage(img, 0, 0, w, h);
+                        resolve(c.toDataURL('image/jpeg', quality));
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function removeCapturedPhoto(id) {
+            capturedPhotos = capturedPhotos.filter(p => p.id !== id);
+            renderPhotoPreviews();
+        }
+
+        function renderPhotoPreviews() {
+            const box = document.getElementById('photo-previews');
+            const analyzeBtn = document.getElementById('btn-analyze-photos');
+            const actions = document.getElementById('photo-action-buttons');
+
+            if (capturedPhotos.length === 0) {
+                box.classList.add('hidden');
+                analyzeBtn.classList.add('hidden');
+                actions.classList.remove('hidden');
+                return;
+            }
+            box.classList.remove('hidden');
+            analyzeBtn.classList.remove('hidden');
+            actions.classList.toggle('hidden', capturedPhotos.length >= 2);
+
+            box.innerHTML = capturedPhotos.map((p, i) => `
+                <div class="relative rounded-xl overflow-hidden aspect-[4/3] bg-[#121719] border border-white/10">
+                    <img src="${p.dataUrl}" class="w-full h-full object-cover" alt="Foto ${i + 1}">
+                    <button type="button" onclick="removeCapturedPhoto('${p.id}')" class="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-black/75 text-white flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        async function analyzeCapturedPhotos() {
+            if (!capturedPhotos.length) return;
+            stopLiveCamera();
+            const parts = [{ text: 'Analise este rótulo de alimento nas fotos anexas conforme Classificação NOVA e ANVISA.' }];
+            capturedPhotos.forEach(p => parts.push({ inlineData: { mimeType: p.mimeType, data: p.base64 } }));
+            const hero = capturedPhotos[0].dataUrl;
+            await runGeminiAnalysis(parts, hero, 'Lendo rótulo com IA...');
+        }
+
+        async function handleTextAnalyzeSubmit(e) {
+            e.preventDefault();
+            const ing = document.getElementById('text-ingredients').value.trim();
+            if (ing.length < 3) {
+                showToast('Cole a lista de ingredientes para analisar.', 'error');
+                return;
+            }
+            const nome = document.getElementById('text-product-name').value.trim();
+            const kcal = document.getElementById('text-kcal').value.trim();
+            let prompt = `Analise este alimento:\n`;
+            if (nome) prompt += `Nome: ${nome}\n`;
+            prompt += `Ingredientes: ${ing}\n`;
+            if (kcal) prompt += `Calorias por 100g: ${kcal} Kcal\n`;
+            await runGeminiAnalysis([{ text: prompt }], null, 'Analisando ingredientes...');
+        }
+
+        // =========================================================================
+        // GEMINI API (JSON ESTRUTURADO + EXPONENTIAL BACKOFF)
+        // =========================================================================
+        const GEMINI_SYSTEM = `Você é um nutricionista brasileiro especialista em rotulagem (padrão Desrotulando, Classificação NOVA NUPENS/USP e ANVISA RDC 429/2020).
+Retorne EXCLUSIVAMENTE JSON válido em Português do Brasil:
+- nota (0-100), processamento (0-100, maior = menos processado), nutrientes (0-100, maior = mais equilibrado), aditivos (0-100, maior = menos risco).
+- classificacaoNova (1 a 4).
+- selosAnvisa: apenas os alertas atingidos entre "AÇÚCAR ADICIONADO", "GORDURA SATURADA", "SÓDIO" (ou []).
+- ingredientesTexto: texto corrido completo como no rótulo, incluindo avisos em maiúsculas de glúten e alérgicos.
+- tabelaNutricional: valores por 100g/100ml (calorias, carboidratos, acucaresTotais, acucaresAdicionados, proteinas, gordurasTotais, gordurasSaturadas, gordurasTrans, fibras, sodio em mg).
+- alternativas: 3 sugestões reais vendidas no Brasil mais saudáveis.`;
+
+        const GEMINI_SCHEMA = {
+            type: "OBJECT",
+            properties: {
+                nome: { type: "STRING" },
+                marca: { type: "STRING" },
+                peso: { type: "STRING" },
+                pesoGramas: { type: "INTEGER" },
+                nota: { type: "INTEGER" },
+                processamento: { type: "INTEGER" },
+                nutrientes: { type: "INTEGER" },
+                aditivos: { type: "INTEGER" },
+                classificacaoNova: { type: "INTEGER" },
+                explicacaoProcessamento: { type: "STRING" },
+                explicacaoNutrientes: { type: "STRING" },
+                explicacaoAditivos: { type: "STRING" },
+                selosAnvisa: { type: "ARRAY", items: { type: "STRING" } },
+                listaAditivos: {
+                    type: "ARRAY",
+                    items: {
+                        type: "OBJECT",
+                        properties: { nome: { type: "STRING" }, funcao: { type: "STRING" }, risco: { type: "STRING" } },
+                        required: ["nome", "funcao", "risco"]
+                    }
+                },
+                ingredientesTexto: { type: "STRING" },
+                tabelaNutricional: {
+                    type: "OBJECT",
+                    properties: {
+                        calorias: { type: "NUMBER", nullable: true },
+                        carboidratos: { type: "NUMBER", nullable: true },
+                        acucaresTotais: { type: "NUMBER", nullable: true },
+                        acucaresAdicionados: { type: "NUMBER", nullable: true },
+                        proteinas: { type: "NUMBER", nullable: true },
+                        gordurasTotais: { type: "NUMBER", nullable: true },
+                        gordurasSaturadas: { type: "NUMBER", nullable: true },
+                        gordurasTrans: { type: "NUMBER", nullable: true },
+                        fibras: { type: "NUMBER", nullable: true },
+                        sodio: { type: "NUMBER", nullable: true }
+                    }
+                },
+                alergenos: { type: "ARRAY", items: { type: "STRING" } },
+                tagsDieta: {
+                    type: "OBJECT",
+                    properties: {
+                        contemGluten: { type: "BOOLEAN" },
+                        contemLactose: { type: "BOOLEAN" },
+                        acucarAdicionado: { type: "BOOLEAN" },
+                        vegano: { type: "BOOLEAN" }
+                    },
+                    required: ["contemGluten", "contemLactose", "acucarAdicionado", "vegano"]
+                },
+                alternativas: {
+                    type: "ARRAY",
+                    items: {
+                        type: "OBJECT",
+                        properties: {
+                            nome: { type: "STRING" },
+                            marca: { type: "STRING" },
+                            notaEstimada: { type: "INTEGER" },
+                            motivo: { type: "STRING" }
+                        },
+                        required: ["nome", "marca", "notaEstimada", "motivo"]
+                    }
+                }
+            },
+            required: ["nome", "marca", "peso", "pesoGramas", "nota", "processamento", "nutrientes", "aditivos", "classificacaoNova", "explicacaoProcessamento", "explicacaoNutrientes", "explicacaoAditivos", "selosAnvisa", "listaAditivos", "ingredientesTexto", "tabelaNutricional", "alergenos", "tagsDieta", "alternativas"]
+        };
+
+        async function fetchWithBackoff(url, options, retries = 3) {
+            let delay = 1000;
+            for (let i = 0; i <= retries; i++) {
+                try {
+                    const res = await fetch(url, options);
+                    if (res.ok) return res;
+                    if ((res.status === 429 || res.status >= 500) && i < retries) {
+                        await new Promise(r => setTimeout(r, delay));
+                        delay *= 2;
+                        continue;
+                    }
+                    throw new Error(`Erro na API (${res.status})`);
+                } catch (err) {
+                    if (i < retries) {
+                        await new Promise(r => setTimeout(r, delay));
+                        delay *= 2;
+                        continue;
+                    }
+                    throw err;
+                }
+            }
+        }
+
+        async function runGeminiAnalysis(parts, heroImage, title, fallback = null) {
+            showLoading(title || 'Analisando produto...', 'Calculando NOVA, nutrientes e aditivos');
+            try {
+                const userApiKey = getSavedApiKey();
+                const payload = {
+                    contents: [{ role: 'user', parts }],
+                    systemInstruction: { parts: [{ text: GEMINI_SYSTEM }] },
+                    generationConfig: {
+                        responseMimeType: 'application/json',
+                        responseSchema: GEMINI_SCHEMA,
+                        temperature: 0.2
+                    }
+                };
+                const reqOpts = {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                };
+
+                let res;
+                if (userApiKey) {
+                    // Uso com chave própria (Netlify / hospedagem externa): tenta gemini-2.5-flash com fallback para gemini-2.0-flash
+                    const url25 = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(userApiKey)}`;
+                    res = await fetch(url25, reqOpts);
+                    if (!res.ok && res.status !== 401 && res.status !== 403) {
+                        const url20 = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(userApiKey)}`;
+                        res = await fetchWithBackoff(url20, reqOpts);
+                    } else if (!res.ok) {
+                        const authErr = new Error(`Chave de API inválida ou sem permissão (${res.status}).`);
+                        authErr.isAuthError = true;
+                        throw authErr;
+                    }
+                } else {
+                    // Uso no ambiente padrão do Preview do Gemini
+                    const apiKey = "";
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                    res = await fetch(apiUrl, reqOpts);
+                    if (!res.ok && (res.status === 400 || res.status === 401 || res.status === 403)) {
+                        const authErr = new Error('Configure sua chave gratuita da API do Gemini para usar a IA fora do Preview.');
+                        authErr.isAuthError = true;
+                        throw authErr;
+                    }
+                    if (!res.ok) {
+                        res = await fetchWithBackoff(apiUrl, reqOpts);
+                    }
+                }
+
+                const json = await res.json();
+                const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!raw) throw new Error('A IA não retornou resposta válida.');
+                const parsed = JSON.parse(raw);
+
+                const product = {
+                    id: 'prod-' + Date.now(),
+                    nome: parsed.nome || 'Produto Analisado',
+                    marca: parsed.marca || 'Marca não informada',
+                    peso: parsed.peso || '',
+                    pesoGramas: parsed.pesoGramas || 300,
+                    nota: clamp(Number(parsed.nota) || 0, 0, 100),
+                    processamento: clamp(Number(parsed.processamento) || 0, 0, 100),
+                    nutrientes: clamp(Number(parsed.nutrientes) || 0, 0, 100),
+                    aditivos: clamp(Number(parsed.aditivos) || 0, 0, 100),
+                    classificacaoNova: parsed.classificacaoNova || 4,
+                    explicacaoProcessamento: parsed.explicacaoProcessamento || '',
+                    explicacaoNutrientes: parsed.explicacaoNutrientes || '',
+                    explicacaoAditivos: parsed.explicacaoAditivos || '',
+                    selosAnvisa: parsed.selosAnvisa || [],
+                    listaAditivos: parsed.listaAditivos || [],
+                    ingredientesTexto: parsed.ingredientesTexto || fallback?.ingredientesTexto || 'Não informado.',
+                    tabelaNutricional: Object.assign({}, fallback?.tabelaNutricional || {}, parsed.tabelaNutricional || {}),
+                    alergenos: parsed.alergenos || [],
+                    tagsDieta: parsed.tagsDieta || {},
+                    alternativas: parsed.alternativas || [],
+                    imagem: heroImage || `https://placehold.co/430x240/1b2124/43c674?text=${encodeURIComponent((parsed.nome || 'Produto').slice(0, 20))}`
+                };
+
+                saveToHistory(product);
+                hideLoading();
+                openDetailView(product);
+            } catch (err) {
+                hideLoading();
+                if (err?.isAuthError) {
+                    showToast(err.message, 'error', true);
+                } else {
+                    showToast(err.message || 'Não foi possível concluir a análise. Tente novamente.', 'error');
+                }
+            }
+        }
+
+        // =========================================================================
+        // VIEW 4: RENDERIZAÇÃO DA TELA DE DETALHAMENTO
+        // =========================================================================
+        function renderDetailScreen(p) {
+            const fallback = `https://placehold.co/430x240/1b2124/9ca3af?text=${encodeURIComponent((p.nome || 'Produto').slice(0, 18))}`;
+            const hero = document.getElementById('detail-hero-img');
+            hero.src = p.imagem || fallback;
+            hero.onerror = () => { hero.src = fallback; };
+
+            document.getElementById('detail-name').textContent = p.nome;
+            document.getElementById('detail-sticky-title').textContent = p.nome;
+            document.getElementById('detail-brand-weight').textContent = [p.marca, p.peso].filter(Boolean).join(' • ');
+
+            const badge = document.getElementById('detail-score-badge');
+            badge.textContent = p.nota;
+            badge.className = `w-11 h-9 rounded-lg font-bold text-lg text-white flex items-center justify-center shadow-sm ${getScoreBgClass(p.nota)}`;
+
+            updateSaveIcons();
+
+            // Barras Gradientes
+            document.getElementById('marker-proc').style.left = `${clamp(p.processamento, 4, 96)}%`;
+            document.getElementById('marker-nutri').style.left = `${clamp(p.nutrientes, 4, 96)}%`;
+            document.getElementById('marker-adit').style.left = `${clamp(p.aditivos, 4, 96)}%`;
+
+            // Detalhes expansíveis
+            document.getElementById('detail-nova-pill').textContent = `Classificação NOVA — Grupo ${p.classificacaoNova}`;
+            document.getElementById('detail-proc-desc').textContent = p.explicacaoProcessamento;
+            document.getElementById('detail-nutri-desc').textContent = p.explicacaoNutrientes;
+            document.getElementById('detail-adit-desc').textContent = p.explicacaoAditivos;
+
+            const stamps = document.getElementById('detail-anvisa-stamps');
+            if (p.selosAnvisa && p.selosAnvisa.length) {
+                stamps.innerHTML = p.selosAnvisa.map(s => `
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white text-black font-extrabold text-[10px] uppercase">
+                        🔍 ALTO EM ${escapeHtml(s)}
+                    </span>
+                `).join('');
+            } else {
+                stamps.innerHTML = `<span class="px-2.5 py-1 rounded-lg bg-[#43c674]/15 text-[#43c674] text-[11px] font-semibold">Sem alertas da lupa ANVISA</span>`;
+            }
+
+            const aditList = document.getElementById('detail-adit-list');
+            if (p.listaAditivos && p.listaAditivos.length) {
+                aditList.innerHTML = p.listaAditivos.map(a => `
+                    <div class="p-2.5 rounded-xl bg-[#121719] border border-white/5 flex items-center justify-between gap-2">
+                        <div>
+                            <p class="font-semibold text-white">${escapeHtml(a.nome)}</p>
+                            <p class="text-[11px] text-[#9ca3af]">${escapeHtml(a.funcao)}</p>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white/10 text-[#d1d5db]">${escapeHtml(a.risco)}</span>
+                    </div>
+                `).join('');
+            } else {
+                aditList.innerHTML = `<p class="text-[#43c674] font-medium">Nenhum aditivo industrial identificado.</p>`;
+            }
+
+            // Lista de ingredientes com destaque para Glúten e Alérgicos
+            const rawIng = escapeHtml(p.ingredientesTexto || 'Não informado.');
+            const formattedIng = rawIng
+                .replace(/(NÃO CONTÉM GLÚTEN\.?|CONTÉM GLÚTEN\.?)/gi, '<strong class="text-white font-semibold">$1</strong>')
+                .replace(/(ALÉRGICOS:.*)/gi, '<span class="block mt-1.5 text-white/95 font-medium">$1</span>');
+            document.getElementById('detail-ingredients-text').innerHTML = formattedIng;
+
+            // Calorias × Nota + Simulador + Tabela Nutricional
+            currentPackGrams = p.pesoGramas || parseGrams(p.peso) || 300;
+            document.getElementById('sim-pill-pack').textContent = `Embalagem (${currentPackGrams}g)`;
+            renderCalorieEfficiency(p);
+            setSimulatedPortion(100);
+            setNutritionMode('100g');
+
+            // Match e Alternativas
+            renderMatchTab(p);
+            renderAlternativesTab(p);
+
+            // Reset expansões e aba ativa
+            ['exp-proc', 'exp-nutri', 'exp-adit', 'exp-iec'].forEach(id => document.getElementById(id).classList.add('hidden'));
+            ['chev-proc', 'chev-nutri', 'chev-adit', 'chev-iec'].forEach(id => document.getElementById(id).classList.remove('rotate-180'));
+            switchDetailTab('avaliacao');
+        }
+
+        function switchDetailTab(tab) {
+            ['avaliacao', 'match', 'alternativas'].forEach(t => {
+                const btn = document.getElementById(`dtab-${t}`);
+                const panel = document.getElementById(`dpanel-${t}`);
+                const active = t === tab;
+                btn.className = `pb-3 pt-2 text-sm font-semibold border-b-2 whitespace-nowrap ${active ? 'text-[#43c674] border-[#43c674]' : 'text-[#9ca3af] border-transparent'}`;
+                panel.classList.toggle('hidden', !active);
+            });
+        }
+
+        function toggleExpand(panelId, chevId) {
+            document.getElementById(panelId).classList.toggle('hidden');
+            document.getElementById(chevId).classList.toggle('rotate-180');
+        }
+
+        // =========================================================================
+        // CALORIAS × NOTA + TABELA NUTRICIONAL
+        // =========================================================================
+        function renderCalorieEfficiency(p) {
+            const nota = Number(p.nota) || 0;
+            const kcalRaw = p.tabelaNutricional?.calorias;
+            const hasKcal = kcalRaw != null && !isNaN(Number(kcalRaw));
+            const kcal100 = hasKcal ? Math.max(0, Number(kcalRaw)) : 0;
+
+            const scoreEl = document.getElementById('iec-score');
+            const quadEl = document.getElementById('iec-quadrant');
+            const ptsEl = document.getElementById('iec-pts-kcal');
+
+            if (!hasKcal) {
+                scoreEl.textContent = '—';
+                quadEl.textContent = 'Calorias não informadas';
+                quadEl.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-[#121719] border-white/10 text-[#9ca3af]';
+                ptsEl.textContent = '';
+                return;
+            }
+
+            const iec = Math.round(nota * (0.70 + 0.30 * (1 - Math.min(1, kcal100 / 500))));
+            scoreEl.textContent = iec;
+            scoreEl.className = `text-base font-extrabold ${iec >= 70 ? 'text-[#43c674]' : iec >= 40 ? 'text-[#f5b800]' : 'text-[#e5484d]'}`;
+            ptsEl.textContent = kcal100 === 0 ? '0 kcal' : `${Math.round((nota / kcal100) * 100)} pts / 100 kcal`;
+
+            let label = '', cls = '';
+            if (nota >= 70 && kcal100 <= 200) {
+                label = 'Alta Qualidade & Leve';
+                cls = 'bg-[#43c674]/15 border-[#43c674]/40 text-[#43c674]';
+            } else if (nota >= 70 && kcal100 > 200) {
+                label = 'Nutritivo & Calórico';
+                cls = 'bg-[#43c674]/10 border-[#43c674]/30 text-[#86efac]';
+            } else if (nota >= 40 && kcal100 <= 180) {
+                label = 'Leve mas Processado';
+                cls = 'bg-[#f5b800]/15 border-[#f5b800]/40 text-[#f5b800]';
+            } else {
+                label = 'Alto Risco Calórico';
+                cls = 'bg-[#e5484d]/15 border-[#e5484d]/40 text-[#ff7b7e]';
+            }
+            quadEl.textContent = label;
+            quadEl.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold border ${cls}`;
+        }
+
+        function setSimulatedPortion(grams) {
+            const maxG = Math.max(500, currentPackGrams);
+            simulatedPortionGrams = clamp(Math.round(Number(grams) || 100), 10, maxG);
+            const slider = document.getElementById('sim-slider');
+            slider.max = maxG;
+            slider.value = simulatedPortionGrams;
+            document.getElementById('sim-portion-label').textContent = `${simulatedPortionGrams}g`;
+
+            document.querySelectorAll('.sim-pill').forEach(btn => {
+                const g = btn.id === 'sim-pill-pack' ? currentPackGrams : Number(btn.dataset.grams);
+                const active = g === simulatedPortionGrams;
+                btn.className = active
+                    ? 'sim-pill px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#43c674] text-[#0c1a11] border border-[#43c674]'
+                    : 'sim-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#121719] text-[#9ca3af] border border-white/5';
+            });
+
+            const kcal100 = currentProduct?.tabelaNutricional?.calorias;
+            if (kcal100 == null || isNaN(Number(kcal100))) {
+                document.getElementById('sim-kcal-text').textContent = '— kcal';
+                document.getElementById('sim-daily-text').textContent = 'Sem dados';
+            } else {
+                const k = Math.round((Number(kcal100) * simulatedPortionGrams) / 100);
+                const pct = ((k / 2000) * 100).toFixed(1).replace('.0', '');
+                document.getElementById('sim-kcal-text').textContent = `${k} kcal`;
+                document.getElementById('sim-daily-text').textContent = `${pct}% de 2.000 kcal`;
+            }
+
+            if (nutritionMode === 'simulada' && currentProduct) renderNutritionTable(currentProduct);
+        }
+
+        function setNutritionMode(mode) {
+            nutritionMode = mode;
+            document.getElementById('ntab-100g').className = mode === '100g' ? 'px-2.5 py-1 rounded-md bg-white/10 text-white font-semibold' : 'px-2.5 py-1 rounded-md text-[#9ca3af]';
+            document.getElementById('ntab-sim').className = mode === 'simulada' ? 'px-2.5 py-1 rounded-md bg-white/10 text-white font-semibold' : 'px-2.5 py-1 rounded-md text-[#9ca3af]';
+            if (currentProduct) renderNutritionTable(currentProduct);
+        }
+
+        function formatNutri(val, unit, factor) {
+            if (val == null || isNaN(Number(val))) return '—';
+            const v = Number(val) * factor;
+            const out = (unit === 'Kcal' || unit === 'mg') ? Math.round(v) : Number(v.toFixed(1));
+            return `${out} ${unit}`;
+        }
+
+        function renderNutritionTable(p) {
+            const t = p.tabelaNutricional || {};
+            const factor = nutritionMode === 'simulada' ? (simulatedPortionGrams / 100) : 1;
+            document.getElementById('nutri-portion-header').textContent = nutritionMode === 'simulada' ? `Porção: ${simulatedPortionGrams}g` : 'Porção: 100g';
+
+            const rows = [
+                { label: 'Calorias', val: formatNutri(t.calorias, 'Kcal', factor), indent: false },
+                { label: 'Carboidratos', val: formatNutri(t.carboidratos, 'g', factor), indent: false },
+                { label: 'Açúcares Totais', val: formatNutri(t.acucaresTotais, 'g', factor), indent: true },
+                { label: 'Açúcares Adicionados', val: formatNutri(t.acucaresAdicionados, 'g', factor), indent: true },
+                { label: 'Proteínas', val: formatNutri(t.proteinas, 'g', factor), indent: false },
+                { label: 'Gorduras Totais', val: formatNutri(t.gordurasTotais, 'g', factor), indent: false },
+                { label: 'Gorduras Saturadas', val: formatNutri(t.gordurasSaturadas, 'g', factor), indent: true },
+                { label: 'Gorduras Trans', val: formatNutri(t.gordurasTrans, 'g', factor), indent: true },
+                { label: 'Fibras Alimentares', val: formatNutri(t.fibras, 'g', factor), indent: false },
+                { label: 'Sódio', val: formatNutri(t.sodio, 'mg', factor), indent: false }
+            ];
+
+            document.getElementById('nutri-rows').innerHTML = rows.map(r => `
+                <div class="py-2.5 flex items-center justify-between gap-2">
+                    <span class="text-[#d1d5db] ${r.indent ? 'pl-5' : ''}">${r.label}</span>
+                    <span class="font-medium text-[#f1f5f4] tabular-nums">${r.val}</span>
+                </div>
+            `).join('');
+        }
+
+        // =========================================================================
+        // MATCH COM VOCÊ, ALTERNATIVAS, PERFIL, SALVAR E COMPARTILHAR
+        // =========================================================================
+        function getProfile() {
+            try { return JSON.parse(localStorage.getItem(STORAGE_PROFILE) || '{}'); } catch { return {}; }
+        }
+
+        function updateProfileBadges() {
+            const count = Object.values(getProfile()).filter(Boolean).length;
+            ['profile-badge-products', 'profile-badge-search'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.textContent = count;
+                el.classList.toggle('hidden', count === 0);
+            });
+        }
+
+        function openProfileModal() {
+            updateApiKeyUi();
+            updatePwaModalUi();
+            const feedback = document.getElementById('api-key-test-feedback');
+            if (feedback) feedback.classList.add('hidden');
+            const prof = getProfile();
+            document.getElementById('profile-options-list').innerHTML = PROFILE_OPTIONS.map(opt => {
+                const active = !!prof[opt.key];
+                return `
+                    <button type="button" onclick="toggleProfilePref('${opt.key}')" class="w-full p-3.5 rounded-xl bg-[#121719] border ${active ? 'border-[#43c674]' : 'border-white/5'} flex items-center justify-between gap-3 text-left transition-colors">
+                        <div>
+                            <p class="text-sm font-semibold text-white">${opt.label}</p>
+                            <p class="text-[11px] text-[#9ca3af]">${opt.desc}</p>
+                        </div>
+                        <div class="w-5 h-5 rounded-md flex items-center justify-center ${active ? 'bg-[#43c674] text-[#0c1a11]' : 'border border-white/20'}">
+                            ${active ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>' : ''}
+                        </div>
+                    </button>
+                `;
+            }).join('');
+            document.getElementById('profile-modal').classList.remove('hidden');
+        }
+
+        function toggleProfilePref(key) {
+            const prof = getProfile();
+            prof[key] = !prof[key];
+            localStorage.setItem(STORAGE_PROFILE, JSON.stringify(prof));
+            updateProfileBadges();
+            openProfileModal();
+            if (currentProduct) renderMatchTab(currentProduct);
+        }
+
+        function closeProfileModal() { document.getElementById('profile-modal').classList.add('hidden'); }
+        function openCriteriaModal() { document.getElementById('criteria-modal').classList.remove('hidden'); }
+        function closeCriteriaModal() { document.getElementById('criteria-modal').classList.add('hidden'); }
+
+        function renderMatchTab(p) {
+            const prof = getProfile();
+            const activeKeys = PROFILE_OPTIONS.filter(o => prof[o.key]);
+            const box = document.getElementById('match-content');
+
+            if (activeKeys.length === 0) {
+                box.innerHTML = `
+                    <div class="p-5 rounded-2xl bg-[#1b2124] border border-white/5 text-center space-y-1.5">
+                        <p class="text-sm font-bold text-white">Nenhuma preferência ativa</p>
+                        <p class="text-xs text-[#9ca3af]">Ative suas restrições no perfil para ver se este produto combina com você.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const tags = p.tagsDieta || {};
+            const t = p.tabelaNutricional || {};
+            const checks = activeKeys.map(opt => {
+                let conflict = false;
+                if (opt.key === 'semGluten') conflict = !!tags.contemGluten;
+                else if (opt.key === 'semLactose') conflict = !!tags.contemLactose;
+                else if (opt.key === 'semAcucar') conflict = !!tags.acucarAdicionado || (t.acucaresAdicionados > 0);
+                else if (opt.key === 'vegano') conflict = tags.vegano === false;
+                else if (opt.key === 'baixoSodio') conflict = (t.sodio >= 400) || (p.selosAnvisa || []).includes('SÓDIO');
+                else if (opt.key === 'evitarUltraprocessados') conflict = p.classificacaoNova === 4;
+                else if (opt.key === 'controleCalorico') conflict = (t.calorias || 0) > 250;
+                return { ...opt, conflict };
+            });
+
+            box.innerHTML = checks.map(c => `
+                <div class="p-3.5 rounded-2xl bg-[#1b2124] border ${c.conflict ? 'border-[#e5484d]/40' : 'border-[#43c674]/30'} flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-sm font-semibold text-white">${c.label}</p>
+                        <p class="text-[11px] ${c.conflict ? 'text-[#ff7b7e]' : 'text-[#43c674]'}">${c.conflict ? 'Atenção: incompatível com sua meta' : 'Compatível com seu perfil'}</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${c.conflict ? 'bg-[#e5484d]/20 text-[#ff7b7e]' : 'bg-[#43c674]/15 text-[#43c674]'}">${c.conflict ? 'Alerta' : 'OK'}</span>
+                </div>
+            `).join('');
+        }
+
+        function renderAlternativesTab(p) {
+            const list = document.getElementById('alternatives-list');
+            const alts = p.alternativas || [];
+            if (!alts.length) {
+                list.innerHTML = `<p class="text-xs text-[#9ca3af] text-center py-6">Nenhuma alternativa sugerida.</p>`;
+                return;
+            }
+            list.innerHTML = alts.map(a => `
+                <button onclick="analyzeAlternative('${escapeHtml(a.nome)} ${escapeHtml(a.marca)}')" class="w-full p-4 rounded-2xl bg-[#1b2124] border border-white/5 hover:border-[#43c674]/40 flex items-center gap-3 text-left transition-colors">
+                    <span class="w-11 h-9 rounded-lg font-bold text-base text-white flex items-center justify-center shrink-0 ${getScoreBgClass(a.notaEstimada)}">${a.notaEstimada}</span>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-semibold text-white truncate">${escapeHtml(a.nome)}</p>
+                        <p class="text-xs text-[#9ca3af] truncate">${escapeHtml(a.marca)} • ${escapeHtml(a.motivo)}</p>
+                    </div>
+                    <svg class="w-4 h-4 text-[#9ca3af] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+                </button>
+            `).join('');
+        }
+
+        function analyzeAlternative(name) {
+            runGeminiAnalysis([{ text: `Avalie o produto brasileiro "${name}".` }], null, `Analisando ${name}...`);
+        }
+
+        function toggleSaveCurrentProduct() {
+            if (!currentProduct) return;
+            const ids = getSavedIds();
+            const exists = ids.includes(currentProduct.id);
+            const next = exists ? ids.filter(id => id !== currentProduct.id) : [...ids, currentProduct.id];
+            localStorage.setItem(STORAGE_SAVED, JSON.stringify(next));
+            updateSaveIcons();
+            showToast(exists ? 'Removido dos salvos.' : 'Produto salvo em Meus Produtos!', 'success');
+        }
+
+        function updateSaveIcons() {
+            if (!currentProduct) return;
+            const saved = getSavedIds().includes(currentProduct.id);
+            ['detail-save-icon', 'detail-sticky-save-icon'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.setAttribute('fill', saved ? '#43c674' : 'none');
+                el.setAttribute('stroke', saved ? '#43c674' : 'currentColor');
+            });
+        }
+
+        function shareCurrentProduct() {
+            if (!currentProduct) return;
+            const summary = `${currentProduct.nome} (${currentProduct.marca}) — Nota ${currentProduct.nota}/100 no Desrotula AI (NOVA Grupo ${currentProduct.classificacaoNova}).`;
+            const ta = document.createElement('textarea');
+            ta.value = summary;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); showToast('Resumo copiado para a área de transferência!', 'success'); }
+            catch { showToast('Não foi possível copiar o resumo.', 'error'); }
+            document.body.removeChild(ta);
+        }
+
+        // =========================================================================
+        // UTILITÁRIOS
+        // =========================================================================
+        function getScoreBgClass(score) {
+            const s = Number(score) || 0;
+            if (s >= 70) return 'bg-[#43c674]';
+            if (s >= 40) return 'bg-[#f5b800]';
+            return 'bg-[#e5484d]';
+        }
+
+        function parseGrams(str) {
+            if (!str) return null;
+            const m = String(str).replace(',', '.').match(/(\d+(?:\.\d+)?)\s*(kg|g|l|ml)/i);
+            if (!m) return null;
+            let v = parseFloat(m[1]);
+            if (m[2].toLowerCase() === 'kg' || m[2].toLowerCase() === 'l') v *= 1000;
+            return Math.round(v);
+        }
+
+        function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        }
+
+        function showLoading(title, subtitle) {
+            document.getElementById('loading-title').textContent = title;
+            document.getElementById('loading-subtitle').textContent = subtitle;
+            document.getElementById('loading-overlay').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading-overlay').classList.add('hidden');
+        }
+
+        let toastTimeout = null;
+        function showToast(msg, type = 'error', showApiBtn = false) {
+            const el = document.getElementById('toast');
+            const actionBtn = document.getElementById('toast-action-btn');
+            document.getElementById('toast-text').textContent = msg;
+            if (actionBtn) actionBtn.classList.toggle('hidden', !showApiBtn);
+            el.className = `fixed top-4 left-1/2 -translate-x-1/2 w-[90%] max-w-[390px] z-50 px-4 py-3 rounded-xl text-xs font-semibold shadow-xl border flex items-center gap-2.5 ${
+                type === 'success'
+                    ? 'bg-[#16261d] border-[#43c674]/50 text-[#43c674]'
+                    : 'bg-[#2a1719] border-[#e5484d]/50 text-[#ff8a8d]'
+            }`;
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(hideToast, showApiBtn ? 7000 : 4000);
+        }
+
+        function hideToast() {
+            document.getElementById('toast').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
